@@ -412,6 +412,19 @@ check(
 	JSON.stringify(commentedOut.split('\n').slice(3))
 );
 
+// 回归：有条目自己就超宽、打包没有收益时，必须保持原多行，不能吞掉条目行与收尾括号
+// （2026-12-11 用户报告：带长参数子查询的 find_in_set(…) 保存后从 `find_in_set(` 处截断）
+const longArgSrc =
+	"select * from t where find_in_set(lower(a.country), (select data_region_country from overseas.sys_data_region where data_region = 'ae'));";
+const longArgOut = formatSql(longArgSrc, wrapCfg(), 4);
+check(
+	'长列表：条目超宽时保持原多行、不截断',
+	/where find_in_set\(\n\t\tlower\(a\.country\)\n\t\t, \(select .*?\)\n\t\);$/.test(longArgOut),
+	JSON.stringify(longArgOut.split('\n').slice(-4))
+);
+check('长列表：条目超宽时骨架不变', skeleton(longArgOut) === skeleton(longArgSrc));
+check('长列表：条目超宽时二次格式化幂等', formatSql(longArgOut, wrapCfg(), 4) === longArgOut);
+
 // B：短括号块合回一行
 const parenOut = formatSql('select a from t where ((a = 1 and b = 2) or (c = 3 and d = 4));', wrapCfg(), 4);
 check(

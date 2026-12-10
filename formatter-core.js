@@ -1193,7 +1193,10 @@ function packLongCommaLists(text, width, tabWidth) {
 		}
 		if (cur) packed.push(cur);
 		if (packed.length >= items.length) {
-			out.push(lines[i]);
+			// 打包没有变得更紧凑（有条目自己就超宽）：保持原多行，一条都不能丢。
+			// 这里曾经只 push 了开口行就跳到 endLine —— 条目行与收尾 `)` 全被吞掉，
+			// 表现为保存后 SQL 从 `find_in_set(` 处截断（2026-12-11 用户报告）。
+			for (let k = i; k <= endLine; k++) out.push(lines[k]);
 			i = endLine;
 			continue;
 		}
