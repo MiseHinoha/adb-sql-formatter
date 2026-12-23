@@ -78,6 +78,52 @@ function restoreParams(text, marks) {
 	return text;
 }
 
+// sql-formatter 的 commaPosition:before 后处理按行尾正则搬逗号（见绑定包里的 `.*,(\\s*(--.*)?$)`），
+// 行尾逗号若在注释或字符串里（如 `-- 字段,'`、多行字符串），也会被当成分隔符拆走，改坏注释/字面量。
+// 排版前把这些区域的逗号换成等长占位字符，排完再换回。
+function protectInnerCommas(text) {
+	let sentinel = '';
+	for (let code = 0xe000; code <= 0xf8ff; code++) {
+		if (text.indexOf(String.fromCharCode(code)) < 0) {
+			sentinel = String.fromCharCode(code);
+			break;
+		}
+	}
+	if (!sentinel) return { text, sentinel };
+	const mask = (s) => s.replace(/,/g, sentinel);
+	let out = '';
+	let quote = null;
+	for (let i = 0; i < text.length; i++) {
+		const c = text[i];
+		if (quote) {
+			if (c === quote && text[i - 1] !== '\\') quote = null;
+			out += c === ',' ? sentinel : c;
+			continue;
+		}
+		if (c === "'" || c === '"' || c === '`') {
+			quote = c;
+			out += c;
+			continue;
+		}
+		if (c === '-' && text[i + 1] === '-') {
+			const nl = text.indexOf('\n', i);
+			const end = nl < 0 ? text.length : nl;
+			out += mask(text.slice(i, end));
+			i = end - 1;
+			continue;
+		}
+		if (c === '/' && text[i + 1] === '*') {
+			const close = text.indexOf('*/', i + 2);
+			const end = close < 0 ? text.length : close + 2;
+			out += mask(text.slice(i, end));
+			i = end - 1;
+			continue;
+		}
+		out += c;
+	}
+	return { text: out, sentinel };
+}
+
 function buildDialect() {
 	const clauses = mysql.tokenizerOptions.reservedClauses.filter(
 		(c) => !JOIN_STYLE_CLAUSES.some((p) => c === p || c.startsWith(p + ' '))
@@ -1584,9 +1630,10 @@ function toEol(text, eol) {
 
 function formatSql(text, cfg, tabWidth) {
 	const guarded = protectParams(normalizeEol(text));
+	const inner = protectInnerCommas(guarded.text);
 	let formatted;
 	try {
-		formatted = formatDialect(guarded.text, {
+		formatted = formatDialect(inner.text, {
 			dialect: buildDialect(),
 			keywordCase: cfg.keywordCase,
 			commaPosition: 'before',
@@ -1602,6 +1649,8 @@ function formatSql(text, cfg, tabWidth) {
 		if (e && typeof e.message === 'string') e.message = restoreParams(e.message, guarded.marks);
 		throw e;
 	}
+	// 注释/字符串里的逗号占位先换回，再走后续文本重排
+	if (inner.sentinel) formatted = formatted.split(inner.sentinel).join(',');
 	// 行尾注释后面多出来的空行先吃掉（见 collapseCommaCommentGaps），再折算 tab 缩进
 	const tabbed = toTabs(collapseCommaCommentGaps(formatted), tabWidth);
 	const merged = joinShortLists(tabbed, cfg.expressionWidth);

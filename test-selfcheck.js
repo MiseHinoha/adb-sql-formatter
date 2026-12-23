@@ -238,6 +238,13 @@ console.log('');
 check("行尾注释判定：'a--b' 这种字符串里的 -- 不算", hasTrailingLineComment("select 'a--b' as x") === false);
 check('行尾注释判定：真正的行尾注释算', hasTrailingLineComment('select a.x as y -- c') === true);
 check('行尾注释判定：/* */ 块注释不算行注释', hasTrailingLineComment('select a.x /* c */') === false);
+// 注释/字符串里行尾的逗号不是分隔符：commaPosition:before 的搬逗号后处理不许动它
+console.log('');
+const allCommentSrc = "-- create table t\n-- (\n--     dt date not null COMMENT '日',\n--     uid bigint not null COMMENT '用户'\n-- ) distributed by hash(uid);\n";
+check('纯注释 SQL：原样保留，逗号不被拆到下一行', formatSql(allCommentSrc, cfg, 4) === allCommentSrc.trimEnd(), JSON.stringify(formatSql(allCommentSrc, cfg, 4)));
+check("注释里行尾逗号：-- comment, 不被搬成前置逗号", formatSql('-- comment,\nselect 1;', cfg, 4).startsWith('-- comment,\n'));
+check("块注释行尾逗号不拆行", formatSql('/*\na,\nb\n*/\nselect 1;', cfg, 4).startsWith('/*\na,\nb\n*/'));
+check("多行字符串里的逗号不变", formatSql("select 'a,\nb' as x from t;", cfg, 4).indexOf("'a,\nb'") >= 0);
 // 语法错：报错只取第一行（解析器后面那几百行 expected token 不进用户视线），并拆出行列号
 const errInfo = (() => {
 	try {
