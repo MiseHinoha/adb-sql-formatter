@@ -55,7 +55,8 @@ On the DML side:
   `to_date`, `to_unixtime`, `date_diff`, `regexp_extract`, `cardinality`) bind tightly to their
   parentheses: `nvl(a, 0)`. The space in table-position lists (`insert into t (a, b)`) is preserved
 - Indentation is always emitted as tabs
-- `--` and `/* */` comments are preserved verbatim
+- `--` and `/* */` comments are preserved verbatim; commas at the end of a comment or string line
+  are never moved as list separators
 - Long comma lists are packed to the screen width: when a list like `where x in (...)` does not fit on
   one line, each line is filled up to `expressionWidth` (50 ids drop from 51 lines to 3); a list that
   fits stays on one line
