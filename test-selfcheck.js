@@ -513,6 +513,12 @@ const ddlText = fs.readFileSync(path.join(fixtureDir, 'ddl.sql'), 'utf8');
 const { segments, missing } = findStatements(ddlText);
 check(`缺分号检测：段数 ${segments.length} >= 4`, segments.length >= 4);
 check('缺分号检测：无中间断点误报', missing.length === 0, `missing=${missing.length}`);
+// alter table 的 DDL 子命令（truncate partition / drop partition|column）不是新语句，不报缺分号
+const alterDdl = findStatements(
+	'alter table t_demo truncate partition p${bizdate};\nalter table t_demo drop partition p20261230;\nalter table t_demo drop column c;'
+);
+check('缺分号检测：alter 子命令不误报', alterDdl.segments.length === 3 && alterDdl.missing.length === 0, `segments=${alterDdl.segments.length} missing=${alterDdl.missing.length}`);
+check('缺分号检测：真正的漏分号仍报', findStatements('alter table t_demo drop column c\nselect 1;').missing.length === 1);
 
 // 文案一致性：漏了翻译，用户在设置界面会看到 %adbSqlFormatter.xxx% 这种坏值，所以必须当场拦
 const read = (p) => fs.readFileSync(path.join(__dirname, p), 'utf8');

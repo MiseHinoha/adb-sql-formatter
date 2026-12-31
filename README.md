@@ -62,7 +62,8 @@ DML 侧：
 
 - 文件只有 1 条语句 → 不做任何分号要求（与 DataGrip 一致）
 - 文件有 2 条及以上语句 → 非末条语句末尾缺分号时，在下一条语句关键字处给波浪线提示
-  （多语句缺分号会被平台当成一条语句解析，直接语法错）
+  （多语句缺分号会被平台当成一条语句解析，直接语法错）；`alter table` 内的子命令
+  （`truncate partition` / `drop partition` / `drop column` 等）不算新语句，不会误报
 - Quick Fix：光标停在波浪线上按 VSCode 的 Quick Fix 键（默认 Windows/Linux 为 `Ctrl+.`；
   装了 IntelliJ 键位方案则是 `Alt+Enter`），或点灯泡图标，可选「插入分号」/「插入分号并空一行」
 - 括号或引号未闭合的半截语句解析失败时，文档保持不动

@@ -3,6 +3,20 @@
 遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 用户可见的排版规则变化一律算次版本（会重排已有文件），只增提示不改排版的算修订号。
 
+## [1.7.3] - 2026-12-31
+
+### 修复
+
+- **`alter table ... truncate partition` 被误报「缺分号」**：`alter table t truncate partition p${bizdate};`、
+  `alter table t drop partition ...`、`alter table t drop column ...` 里 alter table 的 DDL 子命令
+  `truncate` / `drop` 被当成新语句开头，文档里画出缺分号波浪线，Quick Fix 还会把分号插进语句中间。
+  现在 `alter table` 内的这些子命令不再当作新语句；真正的漏分号仍照常提示，排版结果不变。
+
+### 开发侧
+
+- `test-selfcheck.js` 新增 2 条回归断言：alter 子命令不误报、真正的漏分号仍报。
+- 验收：`npm test` 282 条全通过；用看板卡片里的 SQL 复现了误报并确认修复后不再提示。
+
 ## [1.7.2] - 2026-12-24
 
 ### 修复

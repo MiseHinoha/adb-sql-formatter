@@ -540,6 +540,8 @@ function findStatements(text) {
 		const head = starts.length ? masked.slice(starts[starts.length - 1].start).match(/^[a-z_]+/i) : null;
 		const headKw = head ? head[0].toLowerCase() : '';
 		if (['insert', 'replace', 'update'].includes(headKw) && ['select', 'with'].includes(kw)) continue;
+		// alter table 的 DDL 子命令（truncate partition / drop partition|column|index…）不是新语句
+		if (headKw === 'alter' && /^(truncate|drop)\s+(sub)?(partition|column|index|key|constraint|primary|foreign)\b/i.test(masked.slice(idx))) continue;
 		if (starts.length && idx - starts[starts.length - 1].start < 8) continue;
 		starts.push({ start: idx, length: m[2].length });
 	}

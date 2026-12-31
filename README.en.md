@@ -76,7 +76,8 @@ On the DML side:
 - A file with a single statement has no semicolon requirement at all (same as DataGrip)
 - A file with 2 or more statements gets a squiggle on the keyword that starts the next statement
   whenever the previous one was not terminated — without a semicolon the platform parses the whole
-  thing as one statement and fails with a syntax error
+  thing as one statement and fails with a syntax error; subcommands inside `alter table`
+  (`truncate partition`, `drop partition`, `drop column`, ...) are not treated as new statements
 - Quick Fix: put the cursor on the squiggle and press the Quick Fix key (`Ctrl+.` on Windows/Linux,
   `Alt+Enter` with the IntelliJ keymap), or click the lightbulb. You can choose
   "Insert semicolon" or "Insert semicolon and a blank line"
